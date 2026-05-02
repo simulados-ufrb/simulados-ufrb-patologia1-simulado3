@@ -1,0 +1,782 @@
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Quiz Patologia - Biointeração III</title>
+    <style>
+        :root {
+            --primary: #e67e00;
+            --bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text: #f0f0f0;
+            --success: #2e7d32;
+            --danger: #c62828;
+            --info: #0277bd;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 850px;
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 850px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .prog-container {
+            width: 100%;
+            max-width: 850px;
+            height: 10px;
+            background: #333;
+            border-radius: 5px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .prog-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 850px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 30px;
+        }
+
+        .tema-tag {
+            background: var(--primary);
+            color: black;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+
+        .q-text {
+            font-size: 19px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .options {
+            display: grid;
+            gap: 12px;
+        }
+
+        .opt {
+            background: #252525;
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .opt:hover:not(.disabled) {
+            border-color: var(--primary);
+            background: #333;
+        }
+
+        .opt.correct {
+            background: rgba(46, 125, 50, 0.2);
+            border-color: var(--success);
+            color: #81c784;
+        }
+
+        .opt.wrong {
+            background: rgba(198, 40, 40, 0.2);
+            border-color: var(--danger);
+            color: #e57373;
+        }
+
+        .opt.disabled { cursor: default; }
+
+        /* Feedback Section */
+        .feedback {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #444;
+            display: none;
+        }
+
+        .feedback.show { display: block; animation: fadeIn 0.5s; }
+
+        .fb-section { margin-bottom: 15px; }
+        .fb-label { 
+            color: var(--primary); 
+            font-weight: 800; 
+            font-size: 14px; 
+            text-transform: uppercase; 
+            margin-bottom: 5px;
+            display: block;
+        }
+        .fb-content { font-size: 15px; line-height: 1.5; color: #ccc; }
+
+        .pareto {
+            background: #332100;
+            border-left: 4px solid var(--primary);
+            padding: 10px;
+            font-style: italic;
+            color: #ffd54f;
+        }
+
+        .glossary {
+            background: #0d47a122;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .btn-next {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+            display: none;
+            margin-bottom: 50px;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #result-screen { text-align: center; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Geral: Temas 1 a 8</h1>
+    <p>Simulado Baseado nas Provas GCCS 875</p>
+</div>
+
+<div id="game">
+    <div class="stats">
+        <span id="q-counter">Questão 01/29</span>
+        <span id="score-display">Acertos: 0</span>
+    </div>
+
+    <div class="prog-container">
+        <div class="prog-bar" id="prog-bar"></div>
+    </div>
+
+    <div class="card">
+        <div id="tema-tag" class="tema-tag">TEMA</div>
+        <div class="q-text" id="q-text">Texto da questão...</div>
+        <div class="options" id="options-box"></div>
+
+        <div class="feedback" id="feedback-box">
+            <h3 style="color: var(--success); margin-bottom: 15px;">✓ Gabarito com Resolução Comentada</h3>
+            
+            <div class="fb-section">
+                <span class="fb-label">Resolução Passo a Passo:</span>
+                <div class="fb-content" id="fb-steps"></div>
+            </div>
+
+            <div class="fb-section">
+                <span class="fb-label">Análise Rule In / Rule Out:</span>
+                <div class="fb-content" id="fb-rules"></div>
+            </div>
+
+            <div class="fb-section">
+                <span class="fb-label">A Lição de Pareto:</span>
+                <div class="pareto" id="fb-pareto"></div>
+            </div>
+
+            <div class="fb-section">
+                <span class="fb-label">Palavras-chaves e Termos Técnicos:</span>
+                <div class="glossary" id="fb-glossary"></div>
+            </div>
+        </div>
+    </div>
+
+    <center><button class="btn-next" id="btn-next" onclick="nextQuestion()">Próxima Questão</button></center>
+</div>
+
+<div id="result-screen">
+    <h2 style="font-size: 40px; color: var(--primary);">Parabéns!</h2>
+    <p style="font-size: 20px; margin: 20px 0;">Você concluiu o simulado de Patologia Geral.</p>
+    <div style="font-size: 32px; font-weight: bold;" id="final-score">0 / 0</div>
+    <button class="btn-next" style="display: inline-block; margin-top: 30px;" onclick="location.reload()">Reiniciar Simulado</button>
+</div>
+
+<script>
+    const questions = [
+        {
+            tema: "1 Integralidade e Métodos de Investigação",
+            pergunta: "Paciente masculino, 45 anos, relata disúria há 48 horas, cefaleia frontal pulsátil e azia. No momento da anamnese, as queixas relatadas devem ser consideradas como:",
+            opts: [
+                "Os dois primeiros como sinal clínico e o terceiro como sintoma clínico",
+                "Todos fazem parte da condição patognomônica deste paciente",
+                "Todos os eventos clínicos são considerados como sintomas clínicos",
+                "Todos os eventos clínicos são considerados como uma recidiva",
+                "Todos os eventos clínicos são considerados como um período pré-patogênico"
+            ],
+            ans: "Todos os eventos clínicos são considerados como sintomas clínicos",
+            passos: "Passo 1: Entender que 'Sintoma' é o que o paciente sente (subjetivo) e 'Sinal' é o que o médico observa ou mede (objetivo). Passo 2: Analisar as queixas: Dor (cefaleia/disúria) e queimação (azia) não podem ser medidas sem o relato do paciente. Passo 3: Concluir que, como são percepções sensoriais do sujeito, todos são sintomas.",
+            rules: "Rule In: Alternativa 'C' correta pois disúria, dor e azia são percepções subjetivas. Rule Out: 'A' está errada porque disúria e cefaleia não são observáveis pelo médico (sinais). 'B' errada pois não há uma doença específica citada para ser patognomônica. 'E' errada pois o paciente já apresenta queixas, logo está no período patogênico.",
+            pareto: "Sintoma é o relato do paciente; Sinal é a evidência física captada pelo examinador.",
+            glossary: "Anamnese: Entrevista clínica inicial. Disúria: Dor ou ardor ao urinar. Patognomônico: Sinal ou sintoma que é exclusivo de uma única doença."
+        },
+        {
+            tema: "1 Integralidade e Métodos de Investigação",
+            pergunta: "Paciente masculino 25 anos, esportista, desenvolveu lesão articular com edema em patela D, o que impedia seu movimento. Que tipo de procedimento visando o ideal foi indicado para diagnóstico e alívio?",
+            opts: [
+                "Artroscopia para identificar causa da lesão",
+                "Biopsia por congelamento para detecção diagnóstica",
+                "Biopsia por agulha para fins diagnóstico",
+                "Aspiração articular para drenagem de líquido e posterior análise do material coletado",
+                "Biopsia por aspiração para fins diagnósticos"
+            ],
+            ans: "Aspiração articular para drenagem de líquido e posterior análise do material coletado",
+            passos: "Passo 1: Identificar a necessidade de aliviar a pressão articular (edema) e obter diagnóstico. Passo 2: Reconhecer que a artrocentese (aspiração) cumpre os dois papéis simultaneamente. Passo 3: Diferenciar biópsia (tecido sólido) de aspiração (líquido/citologia).",
+            rules: "Rule In: A aspiração retira o líquido que causa dor e permite análise bioquímica/citológica. Rule Out: Artroscopia é invasiva e cirúrgica. Biópsia foca em fragmentos de tecido, não no líquido do edema.",
+            pareto: "Em edemas cavitários agudos, a aspiração é o padrão-ouro para alívio imediato e coleta diagnóstica.",
+            glossary: "Edema: Acúmulo de líquido nos tecidos. Patela: Osso anterior do joelho. Artrocentese: Procedimento de punção de uma articulação."
+        },
+        {
+            tema: "2 PBL: Distúrbios do crescimento (Atrofia)",
+            pergunta: "Paciente masculino, 37 anos, relata dificuldade de engravidar a esposa. Após espermograma foi detectado oligospermia e ele relatou uso de anabolizantes dos 14 aos 24 anos. Qual o diagnóstico?",
+            opts: [
+                "Atrofia testicular",
+                "Hipertrofia muscular",
+                "Metaplasia decidual",
+                "Hiperplasia compensatória",
+                "Displasia de alto risco"
+            ],
+            ans: "Atrofia testicular",
+            passos: "Passo 1: Lembrar que o uso de hormônios exógenos (anabolizantes) inibe o eixo H-H-G por feedback negativo. Passo 2: Sem estímulo de FSH/LH, as células testiculares perdem função e massa. Passo 3: Nomear o processo de redução de volume celular por falta de estímulo como Atrofia.",
+            rules: "Rule In: Atrofia é a adaptação por perda de estímulo endócrino. Rule Out: Hiperplasia seria aumento de células. Metaplasia seria troca de tipo celular. Displasia envolve atipia nuclear, não relacionada ao uso de anabolizante.",
+            pareto: "Uso de hormônio externo causa 'preguiça' orgânica e redução do órgão (Atrofia).",
+            glossary: "Oligosperima: Baixa concentração de espermatozoides. Feedback Negativo: Mecanismo de regulação hormonal onde o excesso de uma substância inibe sua própria produção."
+        },
+        {
+            tema: "2 PBL: Distúrbios do crescimento (Próstata)",
+            pergunta: "Mulher transgênero, 65 anos, sem redesignação genital ou acompanhamento urológico, com polaciúria e incontinência. Qual a hipótese diagnóstica (HD)?",
+            opts: [
+                "Atrofia uretral feminina",
+                "Cistite actínica",
+                "Hiperplasia Prostática Benigna (HPB)",
+                "Prolapso de bexiga",
+                "Câncer de próstata em estágio inicial"
+            ],
+            ans: "Hiperplasia Prostática Benigna (HPB)",
+            passos: "Passo 1: Reconhecer a biologia do paciente (presença de próstata). Passo 2: Relacionar a idade (65 anos) com a patologia prostática mais comum. Passo 3: Ligar os sintomas obstrutivos (polaciúria/incontinência) ao crescimento benigno da glândula.",
+            rules: "Rule In: HPB é a causa mais comum de obstrução urinária em indivíduos com próstata acima de 60 anos. Rule Out: Atrofia causaria menos sintomas de urgência. Cistite actínica requer histórico de radiação.",
+            pareto: "Independentemente da identidade de gênero, órgãos biológicos presentes seguem sua patologia natural (Próstata idosa = HPB).",
+            glossary: "Polaciúria: Necessidade de urinar várias vezes em pequenos intervalos. HPB: Crescimento não canceroso da próstata."
+        },
+        {
+            tema: "3 Distúrbios do crescimento I",
+            pergunta: "Paciente masculino, 17 anos, após acidente motociclístico e imobilização por tração, apresenta panturrilha do MIE visivelmente menor que a do MID. Qual a justificativa para a atenção do fisioterapeuta?",
+            opts: [
+                "Reverter a hiperplasia muscular oriunda da desenervação",
+                "Diminuir a força para aumentar a atrofia por desenervação",
+                "Manter a força para não aumentar a atrofia por desenervação",
+                "Induzir hipertrofia muscular compensatória para reverter a atrofia por desuso",
+                "Tratar a metaplasia muscular causada pelo acidente"
+            ],
+            ans: "Induzir hipertrofia muscular compensatória para reverter a atrofia por desuso",
+            passos: "Passo 1: Identificar que a panturrilha 'menor' após imobilização é Atrofia por Desuso. Passo 2: Entender que fibras musculares esqueléticas são permanentes (não fazem hiperplasia). Passo 3: Definir que o tratamento visa aumentar o volume das fibras existentes (Hipertrofia).",
+            rules: "Rule In: O exercício físico é o estímulo mecânico para hipertrofia. Rule Out: 'Desenervação' não foi comprovada no caso, a causa clara foi a imobilização. Músculo não faz hiperplasia.",
+            pareto: "Músculo imobilizado atrofia por desuso; exercício gera hipertrofia.",
+            glossary: "MID/MIE: Membro Inferior Direito/Esquerdo. Atrofia: Diminuição do tamanho celular. Hipertrofia: Aumento do tamanho celular."
+        },
+        {
+            tema: "3 Distúrbios do crescimento I",
+            pergunta: "Jovem de 16 anos, IMC de 30.42, sem detecção de gordura aparente e musculatura compatível com anatomia muscular evidente. Qual a justificativa diagnóstica?",
+            opts: [
+                "Sobrepeso por hiperplasia adiposa",
+                "Obesidade por hipertrofia muscular",
+                "Sobrepeso por hipertrofia muscular",
+                "Hipotrofia muscular por exercício",
+                "Sobrepeso por hipertrofia óssea"
+            ],
+            ans: "Sobrepeso por hipertrofia muscular",
+            passos: "Passo 1: Calcular que o IMC elevado não é por gordura (segundo enunciado). Passo 2: Reconhecer que o peso vem da massa muscular. Passo 3: Classificar o ganho de massa em tecidos permanentes como hipertrofia.",
+            rules: "Rule In: O termo correto para aumento de volume muscular por treino é hipertrofia. Rule Out: Hiperplasia adiposa envolveria gordura visível. 'Obesidade' é um termo clínico para excesso de gordura, aqui o termo técnico é sobrepeso por massa magra.",
+            pareto: "Nem todo IMC alto é gordura; em atletas, é hipertrofia muscular.",
+            glossary: "IMC: Índice de Massa Corporal. Tecidos Permanentes: Células que perdem capacidade de divisão na vida adulta (Músculo/Neurônio)."
+        },
+        {
+            tema: "3 Distúrbios do crescimento I",
+            pergunta: "Paciente feminino, 26 anos, vegetariana estrita há 6 anos. Altura 1,78m, Peso 38kg, hipoativa, mucosas hipocrômicas. Qual a melhor justificativa para essa condição?",
+            opts: [
+                "Os vegetarianos carecem de carboidratos, gerando atrofia óssea",
+                "A carência de proteínas de alto valor biológico desencadeia atrofia celular por baixo peso",
+                "Vegetarianos estritos fazem hiperplasia muscular reacional",
+                "O baixo peso gera displasia de baixo risco",
+                "Vegetarianos carecem de gorduras, gerando metaplasia intestinal"
+            ],
+            ans: "A carência de proteínas de alto valor biológico desencadeia atrofia celular por baixo peso",
+            passos: "Passo 1: Analisar o estado de caquexia (38kg para 1,78m). Passo 2: Relacionar a dieta sem proteínas animais à falta de aminoácidos essenciais. Passo 3: Concluir que o corpo degrada seus próprios componentes para sobreviver (Atrofia por desnutrição).",
+            rules: "Rule In: A falta de nutrientes leva à redução do tamanho das células para poupar energia. Rule Out: Hiperplasia e Metaplasia são adaptações ao excesso ou irritação, não à falta extrema de nutrientes.",
+            pareto: "Desnutrição proteico-calórica leva à Atrofia generalizada.",
+            glossary: "Vegetariano Estrito: Dieta sem nenhum produto de origem animal. Hipoativa: Com baixa energia/movimento. Mucosas Hipocrômicas: Mucosas pálidas, sinal de anemia."
+        },
+        {
+            tema: "4 Distúrbios do crescimento II",
+            pergunta: "RN nativivo, Down, apresenta CIV (Comunicação Intraventricular). Caso não fizesse a cirurgia, o que seria esperado organicamente para compensar?",
+            opts: [
+                "Atrofia do compartimento direito do coração",
+                "Hiperplasia do compartimento esquerdo do coração",
+                "Hipertrofia do compartimento esquerdo do coração",
+                "Agenesia do compartimento esquerdo",
+                "Metaplasia cardíaca compensatória"
+            ],
+            ans: "Hipertrofia do compartimento esquerdo do coração",
+            passos: "Passo 1: Reconhecer que o 'buraco' (CIV) faz o coração trabalhar mais para manter o fluxo. Passo 2: Saber que miocárdio é tecido permanente. Passo 3: Concluir que o aumento do trabalho mecânico resulta em hipertrofia.",
+            rules: "Rule In: Sobrecarga hemodinâmica em tecidos permanentes gera hipertrofia. Rule Out: Hiperplasia não ocorre no coração. Agenesia é falha de formação.",
+            pareto: "Coração sob esforço = Hipertrofia.",
+            glossary: "CIV: Comunicação Intraventricular. Nativivo: Que nasceu com vida. Agenesia: Ausência de um órgão ou parte dele por falha no desenvolvimento."
+        },
+        {
+            tema: "4 Distúrbios do crescimento II",
+            pergunta: "Paciente masculino, senil, 89 anos, com 1,42m (tinha 1,68m na juventude), intensa perda de massa óssea e hipocalcemia. Justificativa?",
+            opts: [
+                "Hipoplasia senil em virtude da senilidade",
+                "Atrofia muscular em virtude da senilidade",
+                "Atrofia óssea em virtude de sua senilidade",
+                "Atrofia osteomuscular generalizada",
+                "Hipertrofia óssea reacional"
+            ],
+            ans: "Atrofia óssea em virtude de sua senilidade",
+            passos: "Passo 1: Identificar a perda de estatura e massa óssea (osteoporose). Passo 2: Saber que ossos já formados que reduzem de massa sofrem atrofia. Passo 3: Atribuir ao envelhecimento (senilidade) como fator causal principal.",
+            rules: "Rule In: Atrofia óssea é o termo técnico para a redução da densidade e volume do osso formado. Rule Out: Hipoplasia ocorre na formação (embrionário). Hipertrofia é aumento, oposto do caso.",
+            pareto: "Envelhecimento + Perda de massa óssea = Atrofia Senil.",
+            glossary: "Senilidade: Processo de envelhecimento. Hipocalcemia: Baixo nível de cálcio no sangue."
+        },
+        {
+            tema: "4 Distúrbios do crescimento II",
+            pergunta: "Puérpera, 48 anos, RN com 1.850g. No exame físico não foi auscultado murmúrio vesicular em base de pulmão direito. Qual a complicação?",
+            opts: [
+                "Agenesia pulmonar",
+                "Hipoplasia pulmonar",
+                "Hipertrofia alveolar",
+                "Hipoplasia congênita",
+                "Metaplasia pulmonar"
+            ],
+            ans: "Hipoplasia congênita",
+            passos: "Passo 1: Ausência de murmúrio indica pulmão pequeno/não funcional. Passo 2: Como é ao nascimento, é um erro de desenvolvimento. Passo 3: Diferenciar entre Agenesia (não existe) e Hipoplasia (formado incompletamente).",
+            rules: "Rule In: Se o pulmão está lá mas é pequeno/incompleto, é hipoplasia. Rule Out: Agenesia seria a falta total do órgão. Atrofia é redução de algo que era normal.",
+            pareto: "Erro de formação (pequeno ao nascer) = Hipoplasia.",
+            glossary: "Puérpera: Mulher que deu à luz recentemente. Murmúrio Vesicular: Som normal da respiração ao estetoscópio."
+        },
+        {
+            tema: "4 Distúrbios do crescimento II",
+            pergunta: "Paciente 5 anos, recidivas de amidalite, impetigo. Exame revela pouco linfonodos regionais em poplítea, cervical e inguinal bilateral. O que justifica?",
+            opts: [
+                "Atrofia dos linfonodos por infecção",
+                "Hipoplasia linfática",
+                "Hipertrofia dos linfonodos",
+                "Metaplasia escamosa dos linfonodos",
+                "Hiperplasia dos linfonodos"
+            ],
+            ans: "Hipoplasia linfática",
+            passos: "Passo 1: Perceber que a criança 'nasceu' com poucos linfonodos (escassez regional). Passo 2: Relacionar com a dificuldade imunológica (infecções). Passo 3: Classificar a falha numérica congênita como hipoplasia.",
+            rules: "Rule In: Hipoplasia explica o baixo número de órgãos desde o início. Rule Out: Atrofia seria se eles tivessem diminuído. Hiperplasia seria aumento (comum em ínguas/infecções).",
+            pareto: "Pouco tecido de defesa desde o nascimento = Hipoplasia Linfática.",
+            glossary: "Linfonodos: Gânglios de defesa (ínguas). Impetigo: Infecção cutânea bacteriana."
+        },
+        {
+            tema: "5 Patologia celular I / Metaplasia e Displasia",
+            pergunta: "Dentre as causas comuns das metaplasias, qual a que NÃO contempla informação coerente?",
+            opts: [
+                "Agressão mecânica de curta duração",
+                "Ação repetida de calor",
+                "Ação de substância química crônica",
+                "Ação irritativa inflamatória prolongada",
+                "Ação prolongada de peróxido de hidrogênio"
+            ],
+            ans: "Agressão mecânica de curta duração",
+            passos: "Passo 1: Definir Metaplasia como troca celular por irritação crônica. Passo 2: Notar que 'curta duração' (agudo) causa lesão ou morte, não troca adaptativa. Passo 3: Marcar o erro no fator temporal.",
+            rules: "Rule In: A metaplasia exige cronicidade para reprogramar as células-tronco. Rule Out: Todas as outras citam 'repetida' ou 'prolongada', que são causas reais.",
+            pareto: "Metaplasia = Adaptação Crônica (Exige tempo).",
+            glossary: "Metaplasia: Substituição reversível de um tipo de célula adulta por outro tipo."
+        },
+        {
+            tema: "5 Patologia celular I / Metaplasia e Displasia",
+            pergunta: "Paciente realiza Papanicolau com diagnóstico de lesão displasia NIC 3. Aponte a que NÃO deve ser considerada:",
+            opts: [
+                "A lesão NIC 3 é caracterizada por uma lesão cervical de alto risco",
+                "Deve ser realizada cauterização química com ácido tricloroacético",
+                "Essa lesão é uma sinonímia a uma lesão cervical in situ",
+                "Um dos caminhos para abordagem é a conização",
+                "Deve ser cauterizada com urgência apesar de ser de moderado risco"
+            ],
+            ans: "Deve ser realizada cauterização química com ácido tricloroacético",
+            passos: "Passo 1: Entender que NIC 3 (Carcinoma in Situ) é uma lesão de alto grau. Passo 2: Saber que o tratamento de alto grau exige remoção do tecido (conização) para garantir margens. Passo 3: Identificar que cauterização química é insuficiente e perigosa para lesões severas.",
+            rules: "Rule In: Ácidos são usados para NIC 1 ou verrugas, nunca NIC 3. Rule Out: Conização e Alto Risco são termos padrão para NIC 3.",
+            pareto: "NIC 3 = Pré-Câncer Severo -> Exige Cirurgia (Conização).",
+            glossary: "NIC: Neoplasia Intraepitelial Cervical. In situ: Que não rompeu a membrana basal (não é invasivo ainda)."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Paciente portadora de DM tipo I e HAS apresenta úlcera no maléolo direito, drenando exsudato purulento espesso com odor fétido e área necrótica. Qual o diagnóstico?",
+            opts: [
+                "Esteatonecrose",
+                "Necrose de coagulação pura",
+                "Necrose caseosa",
+                "Estomatite gangrenosa",
+                "Gangrena"
+            ],
+            ans: "Gangrena",
+            passos: "Passo 1: Unir a etiologia isquêmica (diabetes) com a clínica (necrose e infecção). Passo 2: Reconhecer o odor fétido e pus como sinais de colonização bacteriana. Passo 3: Nomear a necrose de coagulação infectada em extremidades como Gangrena.",
+            rules: "Rule In: Gangrena é a morte tecidual em extremidade com sobreposição bacteriana. Rule Out: Caseosa é Tuberculose. Coagulação pura não teria odor fétido/pus.",
+            pareto: "Necrose + Infecção em pé diabético = Gangrena.",
+            glossary: "Maléolo: Ossos do tornozelo. HAS: Hipertensão Arterial Sistêmica. Necrose: Morte celular acidental."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Hematêmese em paciente cirrótico com varizes de esôfago ocorre por qual mecanismo de hemorragia?",
+            opts: [
+                "Diabrose",
+                "Diapedese",
+                "Rexe",
+                "Autólise",
+                "Gangrena"
+            ],
+            ans: "Rexe",
+            passos: "Passo 1: Identificar que varizes são vasos rompidos por pressão. Passo 2: Saber que 'Rexe' é o termo para ruptura mecânica da parede vascular. Passo 3: Diferenciar da corrosão (diabrose).",
+            rules: "Rule In: Ruptura por pressão = Rexe. Rule Out: Diabrose é corrosão (ex: úlcera). Diapedese é saída sem ruptura.",
+            pareto: "Rexe = Ruptura (Vasos rompidos).",
+            glossary: "Hematêmese: Vômito com sangue. Varizes de Esôfago: Veias dilatadas por pressão no fígado."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Melena em paciente com úlcera gástrica ocorre por qual mecanismo?",
+            opts: [
+                "Rexe",
+                "Diabrose",
+                "Diapedese",
+                "Autólise",
+                "Necrose"
+            ],
+            ans: "Diabrose",
+            passos: "Passo 1: Úlcera gástrica é uma 'ferida' que corrói os tecidos. Passo 2: Quando essa corrosão atinge o vaso, chama-se diabrose. Passo 3: O sangue digerido gera a melena.",
+            rules: "Rule In: Diabrose é a hemorragia por corrosão externa da parede vascular. Rule Out: Rexe é ruptura física. Diapedese não envolve ferida.",
+            pareto: "Hemorragia por Corrosão (Úlcera/Câncer) = Diabrose.",
+            glossary: "Melena: Fezes pretas, com cheiro fétido, indicando sangue digerido."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Gengivorragia em paciente hemofílico ou petéquias ocorrem por qual mecanismo?",
+            opts: [
+                "Rexe",
+                "Diabrose",
+                "Diapedese",
+                "Necrose",
+                "Gangrena"
+            ],
+            ans: "Diapedese",
+            passos: "Passo 1: Em distúrbios de coagulação, o sangue escapa através das paredes íntegras dos vasos. Passo 2: Esse processo de 'migração' é a diapedese. Passo 3: Diferenciar da ruptura traumática.",
+            rules: "Rule In: Diapedese ocorre sem ruptura da integridade da parede do vaso. Rule Out: Rexe exige um buraco/ruptura física.",
+            pareto: "Escapamento de sangue sem romper o vaso = Diapedese.",
+            glossary: "Petéquias: Pequenas manchas vermelhas na pele por micro-hemorragias. Hemofilia: Doença genética que impede a coagulação."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Paciente mototaxista, 22 anos, febre, fadiga e dor intensa em panturrilhas há 7 dias. Trabalhou em período chuvoso em áreas alagadas. Qual a HD?",
+            opts: [
+                "Estado gripal por virose",
+                "Pneumonia bacteriana",
+                "Gastroenterocolite grave",
+                "Leptospirose pelo sintoma álgico em panturrilhas",
+                "Dengue por caráter prodrômico"
+            ],
+            ans: "Leptospirose pelo sintoma álgico em panturrilhas",
+            passos: "Passo 1: Ligar a exposição (águas de enchente) ao risco infeccioso. Passo 2: Identificar a dor na panturrilha (mialgia) como sinal clássico. Passo 3: Concluir Leptospirose.",
+            rules: "Rule In: O quadro epidemiológico e a mialgia de panturrilha são típicos de Leptospirose. Rule Out: Virose não explica a dor muscular localizada tão intensa.",
+            pareto: "Água de enchente + Dor na panturrilha = Leptospirose.",
+            glossary: "Álgico: Relativo à dor. Mialgia: Dor muscular."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Paciente de 52 anos, ictérica, com ascite e histórico de etilismo crônico há 30 anos. Qual a justificativa mais racional para essa evolução?",
+            opts: [
+                "Evoluiu com esteatose hepática, esteatite, fibrose e cirrose hepática",
+                "Evoluiu com cirrose hepática, fibrose, esteatite e esteatose hepática",
+                "Quadro de insuficiência hepática não alcoólica",
+                "Quadro de cirrose por infiltração glicogênica",
+                "Apresenta ascite por degeneração hidrópica"
+            ],
+            ans: "Evoluiu com esteatose hepática, esteatite, fibrose e cirrose hepática",
+            passos: "Passo 1: Reconhecer a história natural da agressão pelo álcool no fígado. Passo 2: A sequência é sempre: Gordura (Esteatose) -> Inflamação (Esteatite) -> Cicatriz (Fibrose) -> Desestruturação (Cirrose). Passo 3: Marcar a sequência cronológica correta.",
+            rules: "Rule In: A alternativa A segue a ordem patológica correta. Rule Out: B está invertida. C descarta o álcool que o enunciado afirma existir.",
+            pareto: "Álcool no Fígado: Gordura -> Inflamação -> Cicatriz -> Cirrose.",
+            glossary: "Ictérica: Pele e olhos amarelados. Ascite: Líquido na cavidade abdominal (barriga d'água)."
+        },
+        {
+            tema: "1 Integralidade e Métodos de Investigação",
+            pergunta: "Paciente 7 anos, febre alta, dor retroorbital, artralgia, mialgia há 5 dias, reside em área com Aedes Aegypti. Qual a justificativa diagnóstica?",
+            opts: [
+                "Dengue Clássica por caráter patognomônico",
+                "Dengue Clássica por sintomas febris em virtude de sua viremia",
+                "Dengue Clássica por identificação de sinais clínicos de tontura e artralgia",
+                "Dengue Clássica por elementos epidemiológicos estritos",
+                "Dengue Clássica por elementos clínicos de caráter prodrômicos"
+            ],
+            ans: "Dengue Clássica por sintomas febris em virtude de sua viremia",
+            passos: "Passo 1: Diagnosticar Dengue pelos sintomas e mosquito. Passo 2: Entender que a febre alta e dores são resultado da presença do vírus no sangue (viremia). Passo 3: Escolher a alternativa que explica a fisiopatologia da fase aguda.",
+            rules: "Rule In: A viremia causa a resposta inflamatória sistêmica (febre). Rule Out: Não existe sinal 'patognomônico' isolado na Dengue clássica. Tontura não é sinal, é sintoma.",
+            pareto: "Febre e dor na Dengue = Vírus circulante (Viremia).",
+            glossary: "Viremia: Vírus no sangue. Artralgia: Dor nas articulações."
+        },
+        {
+            tema: "7 PBL: Oncopatologias",
+            pergunta: "Paciente feminina, 17 anos, acompanhada da mãe para iniciar vida sexual. Qual a conduta que estabelece melhor relação de empatia e prevenção?",
+            opts: [
+                "Prescrever anticoncepcional imediatamente",
+                "Realizar preventivo, coletar secreção, regularizar vacina HPV e ensinar contracepção",
+                "Solicitar teste de gravidez apenas",
+                "Encaminhar para psicólogo por idade precoce",
+                "Indicar apenas o uso de camisinha"
+            ],
+            ans: "Realizar preventivo, coletar secreção, regularizar vacina HPV e ensinar contracepção",
+            passos: "Passo 1: Identificar a necessidade de saúde integral (prevenção de IST e gravidez). Passo 2: Priorizar a prevenção do câncer de colo (HPV). Passo 3: Agrupar as ações de educação e clínica.",
+            rules: "Rule In: Ação completa envolve clínica e educação em saúde. Rule Out: Prescrever só o remédio ignora as ISTs e a vacinação preventiva de neoplasias.",
+            pareto: "Saúde Sexual = Prevenção (Vacina HPV) + Educação.",
+            glossary: "IST: Infecções Sexualmente Transmissíveis. Preventivo (Papanicolau): Exame para detectar lesões no colo do útero."
+        },
+        {
+            tema: "8 Neoplasias pressupostos básicos e propedêutica",
+            pergunta: "Paciente 48 anos, Adenocarcinoma de intestino (T0N0M2 - fígado e pulmão), alopecia, alopecia, Rush cutâneo e infecção ungueal após quimioterapia. Qual assertiva é verdadeira?",
+            opts: [
+                "Efeitos colaterais não têm relação farmacológica com a droga",
+                "A quimioterapia visa reduzir focos metastáticos do tumor primário",
+                "Rush cutâneo diminui o risco de lesões em pele",
+                "Capecitabina é quimioressistente a tumores",
+                "Unhas e cabelos são formados por células lábeis sendo mais vulneráveis"
+            ],
+            ans: "Unhas e cabelos são formados por células lábeis sendo mais vulneráveis",
+            passos: "Passo 1: Entender que a quimioterapia ataca células em rápida divisão. Passo 2: Identificar que tumores E células saudáveis de renovação rápida (lábeis) sofrem o ataque. Passo 3: Relacionar a queda de cabelo (alopecia) e lesões de unha com essa vulnerabilidade.",
+            rules: "Rule In: Células lábeis (cabelo, unha, mucosa) são o alvo colateral da quimio. Rule Out: O estadiamento M2 indica que já há metástase, então a quimio é para sistêmica.",
+            pareto: "Quimioterapia ataca quem se divide rápido (Tumor + Cabelo/Unhas).",
+            glossary: "Células Lábeis: Células que se multiplicam constantemente. Adenocarcinoma: Câncer em tecido glandular. Alopecia: Queda de cabelo."
+        },
+        {
+            tema: "8 Neoplasias pressupostos básicos e propedêutica",
+            pergunta: "Quais as contribuições da família Curie para a oncologia atual?",
+            opts: [
+                "Equipamentos de ortopedia modernos",
+                "Relação das aminas aromáticas e o câncer de bexiga",
+                "Bases da radioterapia para tumores",
+                "Biologia das bactérias Gram-positivas",
+                "Descoberta dos hidrocarbonetos policíclicos e câncer de TGI"
+            ],
+            ans: "Bases da radioterapia para tumores",
+            passos: "Passo 1: Lembrar que Marie Curie descobriu o rádio e o polônio. Passo 2: Relacionar radioatividade com o uso clínico de radiação. Passo 3: Concluir que as bases da radioterapia moderna vêm dessas pesquisas.",
+            rules: "Rule In: A radiação é a ferramenta de tratamento oncológico derivada dos Curie. Rule Out: Aminas aromáticas e HAPs são carcinógenos químicos, não relacionados aos Curie.",
+            pareto: "Marie Curie = Radiação (Tratamento de câncer).",
+            glossary: "Radioterapia: Tratamento que utiliza radiações ionizantes para destruir tumores."
+        },
+        {
+            tema: "2 PBL: Distúrbios do crescimento (Atrofia)",
+            pergunta: "Paciente masculino com hérnia paraesofágica e redução da luz gástrica de 1,2 Lt para 0,6 Lt. Qual o racional?",
+            opts: [
+                "Sofreu atrofia gástrica em virtude de herniação, necessitando reduzir volume de ingesta",
+                "Sofreu hipertrofia esofágica compensatória",
+                "Sofreu atrofia gástrica para aumentar qualidade nutricional",
+                "Sofreu hipotrofia gástrica e deve diminuir qualidade nutricional",
+                "Sofreu hiperplasia gástrica reacional"
+            ],
+            ans: "Sofreu atrofia gástrica em virtude de herniação, necessitando reduzir volume de ingesta",
+            passos: "Passo 1: Entender que a compressão física da hérnia limita o espaço do estômago. Passo 2: O órgão reduz seu tamanho para caber no novo espaço (Atrofia compressiva). Passo 3: A capacidade de armazenamento diminui, exigindo refeições menores.",
+            rules: "Rule In: Herniação causa atrofia compressiva/funcional. Rule Out: Hiperplasia e Hipertrofia significam crescimento, oposto da redução de 1,2 para 0,6L.",
+            pareto: "Menor espaço/compressão = Atrofia.",
+            glossary: "Luz Gástrica: O espaço interno do estômago. Herniação: Deslocamento de um órgão por um orifício."
+        },
+        {
+            tema: "8 Neoplasias pressupostos básicos e propedêutica",
+            pergunta: "Paciente 7 anos, dificuldade de deambulação há 30 dias, mãe HTLV-1 positiva. Diagnóstico relacionado à adaptação celular?",
+            opts: [
+                "Atrofia muscular por neuropatia periférica associada ao HTLV",
+                "Hipertrofia muscular por HTLV",
+                "Hiperplasia muscular por HTLV",
+                "Mieloparesia espástica tropical associada ao HTLV",
+                "Mieloparesia espástica tropical não relacionada ao HTLV"
+            ],
+            ans: "Mieloparesia espástica tropical associada ao HTLV",
+            passos: "Passo 1: Identificar a transmissão vertical do HTLV-1 (mãe para filho). Passo 2: Conhecer a principal complicação neurológica do HTLV-1 (Mielopatia/HAM/TSP). Passo 3: Relacionar a dificuldade de andar com a lesão medular infecciosa.",
+            rules: "Rule In: Mieloparesia espástica é o termo clássico para o quadro motor do HTLV. Rule Out: Neuropatia periférica é menos comum que a lesão medular no HTLV.",
+            pareto: "HTLV-1 + Problema para andar = Mieloparesia Espástica Tropical.",
+            glossary: "Mieloparesia: Fraqueza nos membros por lesão na medula. Espástica: Rigidez muscular."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Análise evolutiva de uma lesão celular: 'Desbalanço da SpO2 e SpCO2 é a principal causa'. Verdadeiro ou Falso?",
+            opts: [
+                "Falso, a hiponatremia é a principal causa",
+                "Verdadeiro, o desbalanço de gases causa hipóxia, principal causa de lesão",
+                "Falso, agentes químicos superam os gases",
+                "Verdadeiro, mas apenas em idosos"
+            ],
+            ans: "Verdadeiro, o desbalanço de gases causa hipóxia, principal causa de lesão",
+            passos: "Passo 1: Lembrar que a Hipóxia (falta de O2) é a causa número 1 de lesão celular no mundo. Passo 2: Relacionar SpO2 (Oxigênio) e SpCO2 (Gás Carbônico) com a respiração celular. Passo 3: Confirmar a veracidade da afirmação.",
+            rules: "Rule In: Sem oxigênio, a célula para de produzir ATP e morre. Rule Out: Hiponatremia (baixo sódio) causa lesão, mas não é a principal causa global.",
+            pareto: "Hipóxia (Falta de O2) = Causa nº 1 de lesão celular.",
+            glossary: "SpO2: Saturação de Oxigênio. ATP: Moeda de energia da célula."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Lesão por FAB (Arma Branca) é caracterizada por qual agente de agressão?",
+            opts: [
+                "Agente Químico",
+                "Agente Físico Mecânico",
+                "Agente Biológico",
+                "Agente Nutricional",
+                "Agente Térmico"
+            ],
+            ans: "Agente Físico Mecânico",
+            passos: "Passo 1: Definir a natureza da faca (objeto sólido que perfura). Passo 2: Classificar como transferência de energia mecânica. Passo 3: Enquadrar nos grandes grupos de agentes de lesão.",
+            rules: "Rule In: Objetos perfurocortantes são agentes físicos mecânicos. Rule Out: Químicos seriam ácidos/venenos.",
+            pareto: "Faca/Tiro/Pancada = Agente Físico Mecânico.",
+            glossary: "FAB: Ferimento por Arma Branca."
+        },
+        {
+            tema: "6 Patologia celular II",
+            pergunta: "Hematêmese, melena e hematoquezia ocorrem respectivamente em quais mecanismos de hemorragia?",
+            opts: [
+                "Rexe, Diabrose, Rexe",
+                "Diabrose, Diapedese, Rexe",
+                "Diapedese, Rexe, Diabrose",
+                "Rexe em todos",
+                "Diabrose em todos"
+            ],
+            ans: "Rexe, Diabrose, Rexe",
+            passos: "Passo 1: Hematêmese (Varizes) = Ruptura por pressão (Rexe). Passo 2: Melena (Úlcera) = Corrosão ácida (Diabrose). Passo 3: Hematoquezia (Hemorroida/Ruptura distal) = Ruptura (Rexe).",
+            rules: "Rule In: A sequência respeita a patogênese comum de cada sintoma. Rule Out: Melena raramente é diapedese, pois úlceras corroem vasos.",
+            pareto: "Varizes/Trauma = Rexe; Úlcera/Câncer = Diabrose.",
+            glossary: "Hematoquezia: Sangue vivo nas fezes."
+        },
+        {
+            tema: "1 Integralidade e Métodos de Investigação",
+            pergunta: "Paciente 65 anos, etilista, diabetes alcoólica, caquexia, atrofia testicular. Por que as complicações demoraram a aparecer?",
+            opts: [
+                "A célula pancreática não tem reserva funcional",
+                "As células pancreáticas possuem alta reserva funcional e adaptativa",
+                "O álcool não lesa as ilhotas de Langhans",
+                "A atrofia testicular protege o pâncreas",
+                "O pâncreas é um tecido permanente"
+            ],
+            ans: "As células pancreáticas possuem alta reserva funcional e adaptativa",
+            passos: "Passo 1: Entender o conceito de Reserva Funcional. Passo 2: O pâncreas pode perder boa parte de sua massa antes de parar de produzir insulina. Passo 3: Concluir que a agressão (álcool) foi compensada por anos até o esgotamento.",
+            rules: "Rule In: Órgãos demoram a falhar porque as células remanescentes trabalham mais (hipertrofia/reserva). Rule Out: Pâncreas é estável, não permanente.",
+            pareto: "Doenças crônicas demoram a dar sinais pela alta Reserva Funcional dos órgãos.",
+            glossary: "Reserva Funcional: Capacidade do órgão de funcionar mesmo sob lesão parcial. Ilhotas de Langhans: Células do pâncreas que produzem hormônios."
+        }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('tema-tag').innerText = q.tema;
+        document.getElementById('q-counter').innerText = `Questão ${String(currentQ + 1).padStart(2, '0')}/${questions.length}`;
+        document.getElementById('q-text').innerText = q.pergunta;
+        document.getElementById('feedback-box').classList.remove('show');
+        document.getElementById('btn-next').style.display = 'none';
+        
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = '';
+        
+        q.opts.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'opt';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, btn);
+            optionsBox.appendChild(btn);
+        });
+
+        const progress = ((currentQ) / questions.length) * 100;
+        document.getElementById('prog-bar').style.width = `${progress}%`;
+    }
+
+    function checkAnswer(selected, element) {
+        const q = questions[currentQ];
+        const options = document.querySelectorAll('.opt');
+        
+        options.forEach(o => o.classList.add('disabled'));
+
+        if (selected === q.ans) {
+            element.classList.add('correct');
+            score++;
+        } else {
+            element.classList.add('wrong');
+            options.forEach(o => {
+                if (o.innerText === q.ans) o.classList.add('correct');
+            });
+        }
+
+        // Fill Feedback
+        document.getElementById('fb-steps').innerText = q.passos;
+        document.getElementById('fb-rules').innerText = q.rules;
+        document.getElementById('fb-pareto').innerText = q.pareto;
+        document.getElementById('fb-glossary').innerHTML = q.glossary;
+
+        document.getElementById('feedback-box').classList.add('show');
+        document.getElementById('btn-next').style.display = 'inline-block';
+        document.getElementById('score-display').innerText = `Acertos: ${score}`;
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if (currentQ < questions.length) {
+            loadQuestion();
+            window.scrollTo(0,0);
+        } else {
+            showFinalResult();
+        }
+    }
+
+    function showFinalResult() {
+        document.getElementById('game').style.display = 'none';
+        const resultScreen = document.getElementById('result-screen');
+        resultScreen.style.display = 'block';
+        document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+        document.getElementById('prog-bar').style.width = `100%`;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
